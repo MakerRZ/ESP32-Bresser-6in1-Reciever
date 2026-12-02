@@ -1,0 +1,111 @@
+
+# Bresser 6-in-1 Weather Station
+# ESPHome example using an ESP32-C3 and CC1101
+#
+# Repository:
+# https://github.com/MakerRZ/ESP32-Bresser-Reciever
+#
+# Hardware:
+# ESP32-C3 DevKitM-1
+# CC1101 868 MHz module
+#
+# Wiring:
+# CC1101 SCK  -> GPIO4
+# CC1101 MISO -> GPIO5
+# CC1101 MOSI -> GPIO2
+# CC1101 CS   -> GPIO10
+# CC1101 GDO0 -> GPIO1
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/MakerRZ/ESP32-Bresser-Reciever
+      ref: main
+    components:
+      - bresser_decoder
+
+esphome:
+  name: bresser-weather
+  friendly_name: Bresser Weather Station
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:
+
+ota:
+  platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Optional: configure a static IP address here
+
+web_server:
+  port: 80
+  version: 2
+
+# SPI interface for the CC1101
+spi:
+  clk_pin: GPIO4
+  miso_pin: GPIO5
+  mosi_pin: GPIO2
+
+# CC1101 radio configuration
+cc1101:
+  cs_pin: GPIO10
+  gdo0_pin: GPIO1
+
+  frequency: 868.3MHz
+  modulation_type: 2-FSK
+  symbol_rate: 8200
+  fsk_deviation: 57kHz
+  filter_bandwidth: 270kHz
+
+  packet_mode: true
+  packet_length: 26
+  crc_enable: false
+
+  sync_mode: 16/16
+  sync1: 0x2D
+  sync0: 0xD4
+
+  # Forward received packets to the Bresser decoder
+  on_packet:
+    then:
+      - lambda: |-
+          id(bresser_decoder_instance).decode(x);
+
+# Bresser packet decoder
+bresser_decoder:
+  id: bresser_decoder_instance
+
+  temperature:
+    name: "Outdoor Temperature"
+
+  humidity:
+    name: "Outdoor Humidity"
+
+  wind_speed:
+    name: "Wind Speed"
+
+  wind_gust:
+    name: "Wind Gust"
+
+  wind_direction:
+    name: "Wind Direction"
+
+  rain_total:
+    name: "Total Rainfall"
+
+  uv_index:
+    name: "UV Index"
+
+  battery_low:
+    name: "Low Battery"
