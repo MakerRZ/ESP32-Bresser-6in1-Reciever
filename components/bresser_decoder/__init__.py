@@ -16,13 +16,6 @@ from esphome.const import (
 DEPENDENCIES = []
 AUTO_LOAD = ["sensor", "binary_sensor"]
 
-# C++-Header der Komponente explizit einbinden
-cg.add_global(
-    cg.RawStatement(
-        '#include "esphome/components/bresser_decoder/bresser_component.h"'
-    )
-)
-
 bresser_ns = cg.esphome_ns.namespace("bresser")
 BresserComponent = bresser_ns.class_("BresserComponent", cg.Component)
 
@@ -84,6 +77,12 @@ CONFIG_SCHEMA = cv.Schema(
 
 
 async def to_code(config):
+    cg.add_global(
+        cg.RawStatement(
+            '#include "esphome/components/bresser_decoder/bresser_component.h"'
+        )
+    )
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
