@@ -19,7 +19,7 @@
 external_components:
   - source:
       type: git
-      url: https://github.com/MakerRZ/ESP32-Bresser-Reciever
+      url: https://github.com/MakerRZ/ESP32-Bresser-6in1-Reciever
       ref: main
     components:
       - bresser_decoder
