@@ -8,6 +8,7 @@ from esphome.const import (
     DEVICE_CLASS_TEMPERATURE,
     DEVICE_CLASS_HUMIDITY,
     DEVICE_CLASS_WIND_SPEED,
+    DEVICE_CLASS_PRECIPITATION,
     DEVICE_CLASS_BATTERY,
     STATE_CLASS_MEASUREMENT,
     STATE_CLASS_TOTAL_INCREASING,
@@ -61,10 +62,12 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Required("rain_total"): sensor.sensor_schema(
             unit_of_measurement="mm",
             accuracy_decimals=1,
+            device_class=DEVICE_CLASS_PRECIPITATION,
             state_class=STATE_CLASS_TOTAL_INCREASING,
         ),
 
         cv.Required("uv_index"): sensor.sensor_schema(
+            unit_of_measurement="UV index",
             accuracy_decimals=1,
             state_class=STATE_CLASS_MEASUREMENT,
         ),
