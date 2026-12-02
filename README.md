@@ -1,1 +1,1 @@
-# ESP32-Bresser-Reciever
+# ESP32-Bresser-6in1-Reciever
