@@ -1,4 +1,3 @@
-```yaml
 # Bresser 6-in-1 Weather Station
 # ESPHome example using an ESP32-C3 and CC1101
 #
@@ -93,9 +92,6 @@ cc1101:
           id(cc1101_lqi).publish_state(lqi);
           id(cc1101_freq_offset).publish_state(freq_offset);
 
-          // Update reception status
-          id(reception_status).publish_state("Packet received");
-
           // Record the time of the last received telegram
           auto now = id(sntp_time).now();
           if (now.is_valid()) {
@@ -143,14 +139,8 @@ sensor:
     icon: mdi:access-point-check
     update_interval: never
 
-# Reception status and last reception timestamp
+# Last reception timestamp
 text_sensor:
-  - platform: template
-    name: "CC1101 Reception Status"
-    id: reception_status
-    icon: mdi:radio-tower
-    update_interval: never
-
   - platform: template
     name: "CC1101 Last Telegram Received"
     id: last_telegram_received
@@ -184,4 +174,3 @@ bresser_decoder:
 
   battery_low:
     name: "Low Battery"
-```
