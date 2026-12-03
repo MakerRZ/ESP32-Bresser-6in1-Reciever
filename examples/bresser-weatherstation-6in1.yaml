@@ -171,6 +171,7 @@ bresser_decoder:
 
   uv_index:
     name: "UV Index"
+    unit_of_measurement: ""
 
   battery_low:
     name: "Battery Health"
