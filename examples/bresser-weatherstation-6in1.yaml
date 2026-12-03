@@ -1,4 +1,4 @@
-
+```yaml
 # Bresser 6-in-1 Weather Station
 # ESPHome example using an ESP32-C3 and CC1101
 #
@@ -56,16 +56,6 @@ globals:
     restore_value: false
     initial_value: '0'
 
-  - id: last_packet_ms
-    type: uint32_t
-    restore_value: false
-    initial_value: '0'
-
-  - id: has_received_packet
-    type: bool
-    restore_value: false
-    initial_value: 'false'
-
 # SPI interface for the CC1101
 spi:
   clk_pin: GPIO4
@@ -99,10 +89,6 @@ cc1101:
           id(packet_counter)++;
           id(packet_count).publish_state(id(packet_counter));
 
-          // Store reception time
-          id(last_packet_ms) = millis();
-          id(has_received_packet) = true;
-
           // Publish radio statistics
           id(cc1101_rssi).publish_state(rssi);
           id(cc1101_lqi).publish_state(lqi);
@@ -113,8 +99,8 @@ cc1101:
           id(reception_status).publish_state("Packet received");
 
           ESP_LOGI("bresser_rx",
-          "Packet #%lu | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %u bytes",
-          id(packet_counter), rssi, lqi, freq_offset, (unsigned int)x.size());
+            "Packet #%lu | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %u bytes",
+            id(packet_counter), rssi, lqi, freq_offset, (unsigned int)x.size());
 
           // Forward packet to Bresser decoder
           id(bresser_decoder_instance).decode(x);
@@ -165,19 +151,6 @@ sensor:
     icon: mdi:database
     update_interval: never
 
-  - platform: template
-    name: "CC1101 Last Reception Age"
-    id: last_reception_age
-    unit_of_measurement: "s"
-    accuracy_decimals: 0
-    icon: mdi:clock-outline
-    update_interval: 1s
-    lambda: |-
-      if (!id(has_received_packet)) {
-        return NAN;
-      }
-      return (millis() - id(last_packet_ms)) / 1000.0f;
-
 # Reception status
 text_sensor:
   - platform: template
@@ -213,3 +186,4 @@ bresser_decoder:
 
   battery_low:
     name: "Low Battery"
+```
