@@ -173,4 +173,4 @@ bresser_decoder:
     name: "UV Index"
 
   battery_low:
-    name: "Low Battery"
+    name: "Battery Health"
