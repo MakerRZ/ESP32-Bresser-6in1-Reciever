@@ -49,6 +49,16 @@ web_server:
   port: 80
   version: 2
 
+# Time synchronization
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    servers:
+      - de.pool.ntp.org
+      - pool.ntp.org
+      - time.google.com
+
 # Internal reception statistics
 globals:
   - id: packet_counter
@@ -97,6 +107,16 @@ cc1101:
 
           // Update reception status
           id(reception_status).publish_state("Packet received");
+
+          // Record the date and time of the last received telegram
+          auto now = id(sntp_time).now();
+          if (now.is_valid()) {
+            char timestamp[20];
+            now.strftime(timestamp, sizeof(timestamp), "%d.%m.%Y %H:%M:%S");
+            id(last_telegram_received).publish_state(timestamp);
+          } else {
+            id(last_telegram_received).publish_state("Time not synchronized");
+          }
 
           ESP_LOGI("bresser_rx",
             "Packet #%lu | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %u bytes",
@@ -151,12 +171,18 @@ sensor:
     icon: mdi:database
     update_interval: never
 
-# Reception status
+# Reception status and last reception timestamp
 text_sensor:
   - platform: template
     name: "CC1101 Reception Status"
     id: reception_status
     icon: mdi:radio-tower
+    update_interval: never
+
+  - platform: template
+    name: "CC1101 Last Telegram Received"
+    id: last_telegram_received
+    icon: mdi:clock-check
     update_interval: never
 
 # Bresser packet decoder
