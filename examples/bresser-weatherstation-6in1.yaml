@@ -1,3 +1,4 @@
+```yaml
 # Bresser 6-in-1 Weather Station
 # ESPHome example using an ESP32-C3 and CC1101
 #
@@ -58,13 +59,6 @@ time:
       - pool.ntp.org
       - time.google.com
 
-# Internal reception statistics
-globals:
-  - id: packet_counter
-    type: uint32_t
-    restore_value: false
-    initial_value: '0'
-
 # SPI interface for the CC1101
 spi:
   clk_pin: GPIO4
@@ -94,23 +88,18 @@ cc1101:
   on_packet:
     then:
       - lambda: |-
-          // Count received packets
-          id(packet_counter)++;
-          id(packet_count).publish_state(id(packet_counter));
-
           // Publish radio statistics
           id(cc1101_rssi).publish_state(rssi);
           id(cc1101_lqi).publish_state(lqi);
           id(cc1101_freq_offset).publish_state(freq_offset);
-          id(cc1101_packet_length).publish_state(x.size());
 
           // Update reception status
           id(reception_status).publish_state("Packet received");
 
-          // Record the date and time of the last received telegram
+          // Record the time of the last received telegram
           auto now = id(sntp_time).now();
           if (now.is_valid()) {
-            char timestamp[20];
+            char timestamp[9];
             now.strftime(timestamp, sizeof(timestamp), "%H:%M:%S");
             id(last_telegram_received).publish_state(timestamp);
           } else {
@@ -118,8 +107,8 @@ cc1101:
           }
 
           ESP_LOGI("bresser_rx",
-            "Packet #%lu | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %u bytes",
-            id(packet_counter), rssi, lqi, freq_offset, (unsigned int)x.size());
+            "RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz",
+            rssi, lqi, freq_offset);
 
           // Forward packet to Bresser decoder
           id(bresser_decoder_instance).decode(x);
@@ -195,3 +184,4 @@ bresser_decoder:
 
   battery_low:
     name: "Low Battery"
+```
