@@ -113,7 +113,7 @@ cc1101:
           id(reception_status).publish_state("Packet received");
 
           ESP_LOGI("bresser_rx",
-            "Packet #%u | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %u bytes",
+            "Packet #%u | RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz | Length: %lu bytes",
             id(packet_counter), rssi, lqi, freq_offset, (unsigned int)x.size());
 
           // Forward packet to Bresser decoder
