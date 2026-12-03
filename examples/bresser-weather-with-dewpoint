@@ -61,14 +61,14 @@ time:
       - pool.ntp.org
       - time.google.com
 
-# SPI interface for the CC1101
+# SPI interface for the 
 spi:
   clk_pin: GPIO4
   miso_pin: GPIO5
   mosi_pin: GPIO2
 
-# CC1101 radio configuration
-cc1101:
+#  radio configuration
+:
   cs_pin: GPIO10
   gdo0_pin: GPIO1
 
@@ -91,9 +91,9 @@ cc1101:
     then:
       - lambda: |-
           // Publish radio statistics
-          id(cc1101_rssi).publish_state(rssi);
-          id(cc1101_lqi).publish_state(lqi);
-          id(cc1101_freq_offset).publish_state(freq_offset);
+          id(_rssi).publish_state(rssi);
+          id(_lqi).publish_state(lqi);
+          id(_freq_offset).publish_state(freq_offset);
 
           // Record the time of the last received telegram
           auto now = id(sntp_time).now();
@@ -119,7 +119,7 @@ cc1101:
 sensor:
   - platform: template
     name: "RSSI"
-    id: cc1101_rssi
+    id: _rssi
     unit_of_measurement: "dBm"
     device_class: signal_strength
     state_class: measurement
@@ -129,7 +129,7 @@ sensor:
 
   - platform: template
     name: "Link Quality"
-    id: cc1101_lqi
+    id: _lqi
     unit_of_measurement: ""
     state_class: measurement
     accuracy_decimals: 0
@@ -176,7 +176,7 @@ sensor:
 # Last reception timestamp
 text_sensor:
   - platform: template
-    name: "CC1101 Last Telegram Received"
+    name: "Last Telegram Received"
     id: last_telegram_received
     icon: mdi:clock-check-outline
     update_interval: never
