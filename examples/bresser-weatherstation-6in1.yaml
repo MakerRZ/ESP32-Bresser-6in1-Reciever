@@ -182,7 +182,7 @@ text_sensor:
   - platform: template
     name: "CC1101 Last Telegram Received"
     id: last_telegram_received
-    icon: mdi:clock-check
+    icon: mdi:clock-check-outline
     update_interval: never
 
 # Bresser packet decoder
