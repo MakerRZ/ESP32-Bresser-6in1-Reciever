@@ -5,5 +5,5 @@ Having a [Bresser weather station](https://www.bresser.com/p/bresser-weather-sta
 
 But wouldn’t it be great to integrate the readings from your own weather station into your smart home system? And use them, for example, to automatically close the blinds when the outdoor temperature exceeds a certain threshold? And to do this using data from your own weather station! Without relying on a third-party cloud service or a weather service I have to pay for
 
-This project was launched to solve this problem.
+This project was launched to address this issue.
 
