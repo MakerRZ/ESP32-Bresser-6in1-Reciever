@@ -152,7 +152,7 @@ sensor:
     unit_of_measurement: "Hz"
     state_class: measurement
     accuracy_decimals: 0
-    icon: mdi:frequency-variant
+    icon: mdi:access-point-check
     update_interval: never
 
   - platform: template
