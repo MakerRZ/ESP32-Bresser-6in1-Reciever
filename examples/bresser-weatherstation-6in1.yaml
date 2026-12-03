@@ -127,7 +127,7 @@ cc1101:
 # Radio diagnostics
 sensor:
   - platform: template
-    name: "CC1101 RSSI"
+    name: "RSSI"
     id: cc1101_rssi
     unit_of_measurement: "dBm"
     device_class: signal_strength
@@ -137,7 +137,7 @@ sensor:
     update_interval: never
 
   - platform: template
-    name: "CC1101 Link Quality"
+    name: "Link Quality"
     id: cc1101_lqi
     unit_of_measurement: ""
     state_class: measurement
@@ -146,28 +146,12 @@ sensor:
     update_interval: never
 
   - platform: template
-    name: "CC1101 Frequency Offset"
+    name: "Frequency Offset"
     id: cc1101_freq_offset
     unit_of_measurement: "Hz"
     state_class: measurement
     accuracy_decimals: 0
     icon: mdi:access-point-check
-    update_interval: never
-
-  - platform: template
-    name: "CC1101 Packet Count"
-    id: packet_count
-    state_class: total_increasing
-    accuracy_decimals: 0
-    icon: mdi:counter
-    update_interval: never
-
-  - platform: template
-    name: "CC1101 Packet Length"
-    id: cc1101_packet_length
-    unit_of_measurement: "bytes"
-    accuracy_decimals: 0
-    icon: mdi:database
     update_interval: never
 
 # Reception status and last reception timestamp
