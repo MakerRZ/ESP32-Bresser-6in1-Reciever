@@ -1,0 +1,288 @@
+
+# ==================================================
+# Bresser 6-in-1 Weather Station
+# ESP32-C3 + CC1101
+# Dew Point + Daily Rainfall
+# ==================================================
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/MakerRZ/ESP32-Bresser-6in1-Reciever
+      ref: main
+    components:
+      - bresser_decoder
+
+esphome:
+  name: bresser-weather
+  friendly_name: Bresser Weather Station
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:
+
+ota:
+  platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+web_server:
+  port: 80
+  version: 2
+
+# --------------------------------------------------
+# Persistent daily rainfall baseline
+# --------------------------------------------------
+
+globals:
+  - id: rain_at_day_start
+    type: float
+    restore_value: yes
+    initial_value: '-1.0'
+
+# --------------------------------------------------
+# Time synchronization
+# --------------------------------------------------
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    servers:
+      - de.pool.ntp.org
+      - pool.ntp.org
+      - time.google.com
+
+    # Reset daily rainfall at midnight
+    on_time:
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - lambda: |-
+              if (id(rain_total).has_state()) {
+                id(rain_at_day_start) =
+                    id(rain_total).state;
+
+                ESP_LOGI("rainfall",
+                    "Daily rainfall baseline reset: %.1f mm",
+                    id(rain_at_day_start));
+              }
+
+# --------------------------------------------------
+# SPI interface
+# --------------------------------------------------
+
+spi:
+  clk_pin: GPIO4
+  miso_pin: GPIO5
+  mosi_pin: GPIO2
+
+# --------------------------------------------------
+# CC1101 radio configuration
+# --------------------------------------------------
+
+cc1101:
+  cs_pin: GPIO10
+  gdo0_pin: GPIO1
+
+  frequency: 868.3MHz
+  modulation_type: 2-FSK
+  symbol_rate: 8200
+  fsk_deviation: 57kHz
+  filter_bandwidth: 270kHz
+
+  packet_mode: true
+  packet_length: 26
+  crc_enable: false
+
+  sync_mode: 16/16
+  sync1: 0x2D
+  sync0: 0xD4
+
+  # Packet reception
+  on_packet:
+    then:
+      - lambda: |-
+          // Publish radio statistics
+          id(_rssi).publish_state(rssi);
+          id(_lqi).publish_state(lqi);
+          id(cc1101_freq_offset).publish_state(freq_offset);
+
+          // Record last telegram reception
+          auto now = id(sntp_time).now();
+
+          if (now.is_valid()) {
+            char timestamp[9];
+            now.strftime(timestamp, sizeof(timestamp),
+                         "%H:%M:%S");
+            id(last_telegram_received).publish_state(timestamp);
+          } else {
+            id(last_telegram_received).publish_state(
+                "Time not synchronized");
+          }
+
+          ESP_LOGI("bresser_rx",
+              "RSSI: %.1f dBm | LQI: %u | Offset: %.0f Hz",
+              rssi, lqi, freq_offset);
+
+          // Decode Bresser telegram
+          id(bresser_decoder_instance).decode(x);
+
+          // Recalculate dew point immediately
+          id(dew_point).update();
+
+# --------------------------------------------------
+# Sensors
+# --------------------------------------------------
+
+sensor:
+
+  # Radio diagnostics
+  - platform: template
+    name: "RSSI"
+    id: _rssi
+    unit_of_measurement: "dBm"
+    device_class: signal_strength
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:signal
+    update_interval: never
+
+  - platform: template
+    name: "Link Quality"
+    id: _lqi
+    unit_of_measurement: ""
+    state_class: measurement
+    accuracy_decimals: 0
+    icon: mdi:signal-variant
+    update_interval: never
+
+  - platform: template
+    name: "Frequency Offset"
+    id: cc1101_freq_offset
+    unit_of_measurement: "Hz"
+    state_class: measurement
+    accuracy_decimals: 0
+    icon: mdi:access-point-check
+    update_interval: never
+
+  # ----------------------------------------------
+  # Dew point calculation (Magnus formula)
+  # ----------------------------------------------
+
+  - platform: template
+    name: "Dew Point"
+    id: dew_point
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:water-thermometer
+    update_interval: never
+    lambda: |-
+      const float temperature = id(outdoor_temperature).state;
+      const float humidity = id(outdoor_humidity).state;
+
+      if (isnan(temperature) || isnan(humidity) ||
+          humidity <= 0.0 || humidity > 100.0) {
+        return {};
+      }
+
+      const float a = 17.62;
+      const float b = 243.12;
+
+      const float gamma =
+          log(humidity / 100.0) +
+          (a * temperature) / (b + temperature);
+
+      return (b * gamma) / (a - gamma);
+
+  # ----------------------------------------------
+  # Daily rainfall
+  # ----------------------------------------------
+
+  - platform: template
+    name: "Daily Rainfall"
+    id: rain_today
+    unit_of_measurement: "mm"
+    device_class: precipitation
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:weather-rainy
+    update_interval: 60s
+    lambda: |-
+      if (!id(rain_total).has_state()) {
+        return NAN;
+      }
+
+      // Initialize baseline on first valid reading
+      if (id(rain_at_day_start) < 0.0) {
+        id(rain_at_day_start) = id(rain_total).state;
+
+        ESP_LOGI("rainfall",
+            "Initial daily baseline: %.1f mm",
+            id(rain_at_day_start));
+
+        return 0.0;
+      }
+
+      // Calculate daily rainfall
+      float rainfall =
+          id(rain_total).state - id(rain_at_day_start);
+
+      return std::max(0.0f, rainfall);
+
+# --------------------------------------------------
+# Last telegram reception
+# --------------------------------------------------
+
+text_sensor:
+  - platform: template
+    name: "Last Telegram Received"
+    id: last_telegram_received
+    icon: mdi:clock-check-outline
+    update_interval: never
+
+# --------------------------------------------------
+# Bresser packet decoder
+# --------------------------------------------------
+
+bresser_decoder:
+  id: bresser_decoder_instance
+
+  temperature:
+    name: "Outdoor Temperature"
+    id: outdoor_temperature
+
+  humidity:
+    name: "Outdoor Humidity"
+    id: outdoor_humidity
+
+  wind_speed:
+    name: "Wind Speed"
+
+  wind_gust:
+    name: "Wind Gust"
+
+  wind_direction:
+    name: "Wind Direction"
+
+  rain_total:
+    name: "Total Rainfall"
+    id: rain_total
+
+  uv_index:
+    name: "UV Index"
+    unit_of_measurement: ""
+
+  battery_low:
+    name: "Battery Health"
